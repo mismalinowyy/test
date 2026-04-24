@@ -2,33 +2,105 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quiz 40 pytań</title>
 <style>
-body { font-family: Arial; max-width: 900px; margin: auto; padding: 20px; }
-.question { border:1px solid #ccc; padding:10px; margin:10px 0; }
-.correct { background:#d4edda; }
-.wrong { background:#f8d7da; }
-button { margin:10px 5px; padding:10px; }
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0f172a;color:#fff;display:flex;justify-content:center}
+.app{max-width:720px;width:100%;padding:20px}
+.card{background:#1e293b;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.option{display:block;background:#334155;margin:8px 0;padding:12px;border-radius:12px;cursor:pointer;transition:.2s}
+.option:hover{background:#475569}
+.option.correct{background:#16a34a!important}
+.option.wrong{background:#dc2626!important}
+.top{display:flex;justify-content:space-between;margin-bottom:10px}
+.progress{height:8px;background:#334155;border-radius:10px}
+.bar{height:100%;background:#3b82f6;border-radius:10px;width:0%}
+button{margin:5px;padding:10px 15px;border:none;border-radius:10px;background:#3b82f6;color:#fff;cursor:pointer}
+.secondary{background:#475569}
 </style>
 </head>
 <body>
+<div class="app">
 
-<h2>Quiz (Tryb nauki / egzamin)</h2>
+<div class="top">
+<div id="progressText"></div>
+<div id="score"></div>
+</div>
 
-<button onclick="setMode('learn')">Tryb nauki</button>
-<button onclick="setMode('exam')">Tryb egzamin</button>
+<div class="progress"><div class="bar" id="bar"></div></div>
 
-<p id="score">Wynik: 0/40</p>
+<div class="card" id="card"></div>
 
-<div id="quiz"></div>
-
+<div style="text-align:center">
+<button onclick="prev()">⬅</button>
+<button onclick="next()">➡</button>
+<button onclick="check()">Sprawdź</button>
 <button onclick="finish()">Zakończ</button>
+</div>
+
+<div style="text-align:center;margin-top:10px;">
+<button onclick="mode='learn'" class="secondary">Tryb nauki</button>
+<button onclick="mode='exam'" class="secondary">Tryb egzamin</button>
+<button onclick="repeatMistakes()" class="secondary">Powtórz błędy</button>
+</div>
+
+</div>
 
 <script>
+
+let mode="learn";
+let current=0;
+let checked=false;
+let user={};
+let mistakes=[];
+
+const questions = [
+{q:"Do metod kontroli bezpieczeństwa bagażu rejestrowanego zgodnie z Rozp. 2015/1998 zaliczamy:",a:["systemy wykrywania urządzeń wybuchowych","system do wykrywania płynnych materiałów wybuchowych","urządzenie do prześwietlania bagażu","systemy wykrywania materiałów wybuchowych"]},
+{q:"Z kontroli bezpieczeństwa w trakcie wykonywania czynności służbowych zwolnieni są posiadający kartę identyfikacyjną portu lotniczego:",a:["członkowie PAA","pracownicy PAŻP","żołnierze ŻW","żołnierze SWW"]},
+{q:"Do metod kontroli bezpieczeństwa bagażu kabinowego zaliczamy:",a:["ETD+HHMD","ETD","urządzenia do wykrywania materiałów wybuchowych","urządzenia do wykrywania materiałów wybuchowych w butach"]},
+{q:"Metody kontroli przedmiotów osób niebędących pasażerami:",a:["urządzenia metali","pies+manualna","SMD","kontrola manualna"]},
+{q:"10–20% bagażu rejestrowanego podlega:",a:["ETD","PWMW","manualnej","EDS"]},
+{q:"Przedmioty zabronione w bagażu rejestrowanym:",a:["proch","dynamit","rewolwer","paralizator"]},
+{q:"Metody kontroli bagażu rejestrowanego:",a:["ETD","manualna","RTG","PWMW"]},
+{q:"Z kontroli zwolnieni:",a:["SOP","PSP kontrola","PSP ratownictwo","CBA"]},
+{q:"10–20% pasażerów podlega:",a:["ETD+SMD","skaner","manualna","manualna+SMD"]},
+{q:"Bagaż bez właściciela – czynniki:",a:["brak wejścia","opuszczenie","odmowa bez winy","odmowa z winy"]},
+{q:"Dodatkowe środki bagażu kabinowego:",a:["manualna","HHMD","ETD","RTG"]},
+{q:"Pojazdy zwolnione:",a:["PSP","SW","SM","LSRG"]},
+{q:"Z kontroli zwolniony:",a:["ULC","SOL broń","PKBWL","SG"]},
+{q:"Z kontroli zwolnieni:",a:["SW","Frontex","ŻW","AW"]},
+{q:"Za nadzór nad bronią odpowiada:",a:["SG","KAS","SOL","Policja"]},
+{q:"Przedmioty zabronione kabinowy:",a:["rękawice","dynamit","nóż sprężynowy","aerozol"]},
+{q:"Sprzęt niepełnosprawnych:",a:["rejestrowany","kabinowy","osoby","zaopatrzenie"]},
+{q:"Z kontroli zwolnieni:",a:["ochrona","pracownicy PRM","ochrona z bronią","ŻW MON"]},
+{q:"Zabronione dla pasażerów:",a:["naboje dymne","kij baseball","śrubokręt 5cm","nóż karton"]},
+{q:"Zabronione w rejestrowanym:",a:["ATP","heksogen","amunicja","pentryt"]},
+{q:"Z kontroli zwolnieni:",a:["PAŻP","ministerstwo","ULC","SKW"]},
+{q:"Pojazdy zwolnione:",a:["CBA","KAS","WOT","ochrona"]},
+{q:"ETD bagaż próbki:",a:["zamki","rączki","zamknięcia","podszewka"]},
+{q:"Bagaż zabezpieczony:",a:["chroniony fizycznie","operacyjna","po kontroli","oznaczony"]},
+{q:"Metody kabinowego:",a:["ETD","manualna","RTG","PWMW"]},
+{q:"Dodatkowe środki pasażerów:",a:["skaner","materie org","HHMD","HHMD"]},
+{q:"ETD osoba:",a:["pas","ubranie","przedmioty","dłonie"]},
+{q:"Podstawowe kabinowego:",a:["ETD","RTG","SED","EDS"]},
+{q:"Bagaż bez właściciela:",a:["brak transferu","opuszczenie","rezygnacja","zmiana lotu"]},
+{q:"Zabronione rejestrowany:",a:["fajerwerki","naboje","zapalniki","pirotechniczne"]},
+{q:"Dodatkowe kabinowego:",a:["pies","HHMD","ETD","RTG"]},
+{q:"ETD bagaż:",a:["podszewka","kieszenie","przedmioty","uchwyty"]},
+{q:"Tranzyt:",a:["nie","UE","na pokładzie","zgodne UE"]},
+{q:"Bagaż zabezpieczony:",a:["krytyczna","zastrzeżona","operacyjna","publiczna"]},
+{q:"Tranzyt 2:",a:["na pokładzie","nie","UE","zgodne UE"]},
+{q:"Dozwolone kabinowy:",a:["rękawice","antyperspirant","laptop","aerozol"]},
+{q:"Zabronione rejestrowany:",a:["zapalające","pistolet","amunicja","fajerwerki"]},
+{q:"Zwolnieni:",a:["wicepremier","premier","wice marszałek","sejmik"]},
+{q:"Metody rejestrowany:",a:["EDS","PWMW","ETD","APID"]},
+{q:"Podstawowe przedmioty:",a:["MDE","RTG","APID","manualna"]}
+];
+
 const answers = {
 1:["d"],2:["c","d"],3:["b","c"],4:["d"],5:["a","b"],6:["a","b"],
-7:["a","b","c","d"],8:["a","b","c"],9:["b","c"],10:["c"],
-11:["c"],12:["a","b","c"],13:["a","b","c"],14:["b","c","d"],
+7:["a","b","c","d"],8:["a","b","c"],9:["b","c"],10:["a","c","d"],
+11:["c"],12:["a","b","c"],13:["a","b","d"],14:["b","c","d"],
 15:["c"],16:["b","c","d"],17:["b"],18:["b","d"],19:["a","b","d"],
 20:["a","b","c","d"],21:["d"],22:["a","b","d"],23:["a","b","c"],
 24:["a","c"],25:["a","b","c","d"],26:["c"],27:["d"],28:["b","d"],
@@ -37,77 +109,79 @@ const answers = {
 37:["a","d"],38:["a","b"],39:["a","b","c"],40:["b","d"]
 };
 
-let mode = "learn";
+function render(){
+checked=false;
+let q=questions[current];
+let div=document.getElementById("card");
+div.innerHTML="<h3>"+(current+1)+". "+q.q+"</h3>";
 
-function setMode(m){ mode=m; alert("Tryb: "+m); }
-
-function createQuiz(){
-let container=document.getElementById("quiz");
-for(let i=1;i<=40;i++){
-let div=document.createElement("div");
-div.className="question";
-div.id="q"+i;
-div.innerHTML="<b>Pytanie "+i+"</b><br>";
-
-["a","b","c","d"].forEach(opt=>{
-div.innerHTML+=`<label>
-<input type="checkbox" onchange="check(${i})" value="${opt}"> ${opt}
-</label><br>`;
+q.a.forEach((opt,i)=>{
+let letter=["a","b","c","d"][i];
+div.innerHTML+=`<div class="option" onclick="toggle('${letter}')">${letter}. ${opt}</div>`;
 });
 
-container.appendChild(div);
-}
+updateUI();
 }
 
-function check(q){
+function toggle(letter){
+if(!user[current]) user[current]=[];
+if(user[current].includes(letter)){
+user[current]=user[current].filter(x=>x!==letter);
+}else user[current].push(letter);
+render();
+}
+
+function check(){
 if(mode!=="learn") return;
+checked=true;
 
-let div=document.getElementById("q"+q);
-let checked=[...div.querySelectorAll("input:checked")].map(i=>i.value);
+let correct=answers[current+1];
+let chosen=user[current]||[];
 
-let correct=answers[q];
-
-if(JSON.stringify(checked.sort())===JSON.stringify(correct.sort())){
-div.className="question correct";
-}else{
-div.className="question wrong";
+document.querySelectorAll(".option").forEach((el,i)=>{
+let l=["a","b","c","d"][i];
+if(correct.includes(l)) el.classList.add("correct");
+if(chosen.includes(l)&&!correct.includes(l)) el.classList.add("wrong");
+});
 }
 
-updateScore();
+function next(){
+if(mode==="learn"&&!checked){alert("Najpierw SPRAWDŹ");return;}
+if(current<questions.length-1){current++;render();}
 }
 
-function updateScore(){
-let score=0;
-for(let i=1;i<=40;i++){
-let div=document.getElementById("q"+i);
-let checked=[...div.querySelectorAll("input:checked")].map(i=>i.value);
-if(JSON.stringify(checked.sort())===JSON.stringify(answers[i].sort())){
-score++;
-}
-}
-document.getElementById("score").innerText="Wynik: "+score+"/40";
-}
+function prev(){if(current>0){current--;render();}}
 
 function finish(){
-let score=0;
-let mistakes=[];
-
-for(let i=1;i<=40;i++){
-let div=document.getElementById("q"+i);
-let checked=[...div.querySelectorAll("input:checked")].map(i=>i.value);
-
-if(JSON.stringify(checked.sort())===JSON.stringify(answers[i].sort())){
-score++;
-}else{
-mistakes.push(i);
+let score=0;mistakes=[];
+for(let i=0;i<40;i++){
+let u=user[i]||[];
+if(JSON.stringify(u.sort())===JSON.stringify(answers[i+1].sort())) score++;
+else mistakes.push(i);
 }
+alert("Wynik: "+score+"/40\nBłędy: "+mistakes.map(x=>x+1).join(", "));
 }
 
-alert("Wynik końcowy: "+score+"/40\nBłędy: "+mistakes.join(", "));
+function repeatMistakes(){
+if(mistakes.length===0){alert("Brak błędów");return;}
+current=mistakes[0];
+mode="learn";
+render();
 }
 
-createQuiz();
+function updateUI(){
+document.getElementById("progressText").innerText=(current+1)+"/40";
+document.getElementById("bar").style.width=((current+1)/40*100)+"%";
+
+let s=0;
+for(let i=0;i<40;i++){
+let u=user[i]||[];
+if(JSON.stringify(u.sort())===JSON.stringify(answers[i+1].sort())) s++;
+}
+document.getElementById("score").innerText="Wynik: "+s+"/40";
+}
+
+render();
 </script>
-
 </body>
 </html>
