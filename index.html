@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Quiz 40 pytań</title>
+<style>
+body { font-family: Arial; max-width: 900px; margin: auto; padding: 20px; }
+.question { border:1px solid #ccc; padding:10px; margin:10px 0; }
+.correct { background:#d4edda; }
+.wrong { background:#f8d7da; }
+button { margin:10px 5px; padding:10px; }
+</style>
+</head>
+<body>
+
+<h2>Quiz (Tryb nauki / egzamin)</h2>
+
+<button onclick="setMode('learn')">Tryb nauki</button>
+<button onclick="setMode('exam')">Tryb egzamin</button>
+
+<p id="score">Wynik: 0/40</p>
+
+<div id="quiz"></div>
+
+<button onclick="finish()">Zakończ</button>
+
+<script>
+const answers = {
+1:["d"],2:["c","d"],3:["b","c"],4:["d"],5:["a","b"],6:["a","b"],
+7:["a","b","c","d"],8:["a","b","c"],9:["b","c"],10:["c"],
+11:["c"],12:["a","b","c"],13:["a","b","c"],14:["b","c","d"],
+15:["c"],16:["b","c","d"],17:["b"],18:["b","d"],19:["a","b","d"],
+20:["a","b","c","d"],21:["d"],22:["a","b","d"],23:["a","b","c"],
+24:["a","c"],25:["a","b","c","d"],26:["c"],27:["d"],28:["b","d"],
+29:["a","d"],30:["a","b","c","d"],31:["a","c"],32:["a","c","d"],
+33:["b","d"],34:["a"],35:["a","c","d"],36:["a","b","c"],
+37:["a","d"],38:["a","b"],39:["a","b","c"],40:["b","d"]
+};
+
+let mode = "learn";
+
+function setMode(m){ mode=m; alert("Tryb: "+m); }
+
+function createQuiz(){
+let container=document.getElementById("quiz");
+for(let i=1;i<=40;i++){
+let div=document.createElement("div");
+div.className="question";
+div.id="q"+i;
+div.innerHTML="<b>Pytanie "+i+"</b><br>";
+
+["a","b","c","d"].forEach(opt=>{
+div.innerHTML+=`<label>
+<input type="checkbox" onchange="check(${i})" value="${opt}"> ${opt}
+</label><br>`;
+});
+
+container.appendChild(div);
+}
+}
+
+function check(q){
+if(mode!=="learn") return;
+
+let div=document.getElementById("q"+q);
+let checked=[...div.querySelectorAll("input:checked")].map(i=>i.value);
+
+let correct=answers[q];
+
+if(JSON.stringify(checked.sort())===JSON.stringify(correct.sort())){
+div.className="question correct";
+}else{
+div.className="question wrong";
+}
+
+updateScore();
+}
+
+function updateScore(){
+let score=0;
+for(let i=1;i<=40;i++){
+let div=document.getElementById("q"+i);
+let checked=[...div.querySelectorAll("input:checked")].map(i=>i.value);
+if(JSON.stringify(checked.sort())===JSON.stringify(answers[i].sort())){
+score++;
+}
+}
+document.getElementById("score").innerText="Wynik: "+score+"/40";
+}
+
+function finish(){
+let score=0;
+let mistakes=[];
+
+for(let i=1;i<=40;i++){
+let div=document.getElementById("q"+i);
+let checked=[...div.querySelectorAll("input:checked")].map(i=>i.value);
+
+if(JSON.stringify(checked.sort())===JSON.stringify(answers[i].sort())){
+score++;
+}else{
+mistakes.push(i);
+}
+}
+
+alert("Wynik końcowy: "+score+"/40\nBłędy: "+mistakes.join(", "));
+}
+
+createQuiz();
+</script>
+
+</body>
+</html>
